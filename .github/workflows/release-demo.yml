@@ -1,0 +1,80 @@
+name: Release Demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: "Ambiente a desplegar"
+        required: true
+        default: "prd"
+        type: choice
+        options:
+          - stg
+          - prd
+      artifact_sha:
+        description: "SHA a promover (ej: commit probado en stg)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Solo corre en push a main, simulando build una sola vez
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_sha: ${{ steps.meta.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set artifact SHA
+        id: meta
+        run: echo "sha=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Build (simulado)
+        run: |
+          echo "Compilando proyecto (demo)..."
+          echo "Artifact SHA: ${{ steps.meta.outputs.sha }}"
+
+  deploy_stg:
+    # Flujo automatico: merge/push a main -> stg
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: stg
+    steps:
+      - name: Deploy STG (simulado)
+        run: |
+          echo "Deploy STG (demo)"
+          echo "Usando artifact SHA: ${{ needs.build.outputs.artifact_sha }}"
+          echo "No se despliega a infraestructura real."
+
+  deploy_manual:
+    # Flujo manual para entender promociones entre ambientes
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.target_env == 'stg'
+    runs-on: ubuntu-latest
+    environment: stg
+    steps:
+      - name: Manual deploy STG (simulado)
+        run: |
+          echo "Manual deploy a STG (demo)"
+          echo "Artifact SHA recibido: ${{ github.event.inputs.artifact_sha }}"
+          echo "Sin deploy real."
+
+  deploy_prd:
+    # Promocion manual: usa el mismo SHA validado en STG
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.target_env == 'prd'
+    runs-on: ubuntu-latest
+    environment: prd
+    steps:
+      - name: Deploy PRD (simulado)
+        run: |
+          echo "Deploy PRD (demo)"
+          echo "Artifact SHA promovido: ${{ github.event.inputs.artifact_sha }}"
+          echo "Espera aprobacion del environment 'prd'."
+          echo "Sin deploy real."
